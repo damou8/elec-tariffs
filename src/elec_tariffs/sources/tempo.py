@@ -27,6 +27,7 @@ from elec_tariffs.errors import (
     TempoServerError,
 )
 from elec_tariffs.models import TempoColor
+from elec_tariffs.sources._http import BodyTooLargeError, read_json
 
 PUBLIC_BASE_URL: Final = "https://www.services-rte.com/cms/open_data/v1"
 OFFICIAL_BASE_URL: Final = "https://digital.iservices.rte-france.com"
@@ -178,9 +179,12 @@ class RtePublicTempoClient:
                 timeout=_TIMEOUT,
             ) as response:
                 _raise_for_status(response.status)
-                return await response.json(content_type=None)
+                return await read_json(response)
         except TempoAuthError as err:
             msg = f"The public Tempo source refused the request: {err}"
+            raise TempoFormatError(msg) from err
+        except BodyTooLargeError as err:
+            msg = f"The public Tempo source answered too much: {err}"
             raise TempoFormatError(msg) from err
         except ValueError as err:
             msg = "The public Tempo source did not answer with JSON"
@@ -257,7 +261,10 @@ class RteOfficialTempoClient:
                     msg = "RTE refused the client credentials (HTTP 400)"
                     raise TempoAuthError(msg)
                 _raise_for_status(response.status)
-                payload = await response.json(content_type=None)
+                payload = await read_json(response)
+        except BodyTooLargeError as err:
+            msg = f"The RTE token endpoint answered too much: {err}"
+            raise TempoFormatError(msg) from err
         except ValueError as err:
             msg = "The RTE token endpoint did not answer with JSON"
             raise TempoFormatError(msg) from err
@@ -298,7 +305,10 @@ class RteOfficialTempoClient:
             ) as response:
                 if response.status != _HTTP_OK:
                     return response.status, None
-                return response.status, await response.json(content_type=None)
+                return response.status, await read_json(response)
+        except BodyTooLargeError as err:
+            msg = f"The RTE calendar answered too much: {err}"
+            raise TempoFormatError(msg) from err
         except ValueError as err:
             msg = "The RTE calendar did not answer with JSON"
             raise TempoFormatError(msg) from err

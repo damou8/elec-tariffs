@@ -15,6 +15,7 @@ import aiohttp
 
 from elec_tariffs.errors import TrvFormatError, TrvServerError
 from elec_tariffs.models import ContractKind, PricePeriod, Tranche
+from elec_tariffs.sources._http import BodyTooLargeError, read_body
 
 TRV_URLS: Final[Mapping[ContractKind, str]] = {
     ContractKind.BASE: "https://www.data.gouv.fr/fr/datasets/r/c13d05e5-9e55-4d03-bf7e-042a2ade7e49",
@@ -111,7 +112,10 @@ class TrvClient:
                 self._urls[kind], timeout=_TIMEOUT
             ) as response:
                 response.raise_for_status()
-                text = await response.text(encoding="utf-8")
+                text = (await read_body(response)).decode("utf-8")
+        except BodyTooLargeError as err:
+            msg = f"The {kind} prices are too large: {err}"
+            raise TrvFormatError(msg) from err
         except UnicodeDecodeError as err:
             msg = f"The {kind} prices are not UTF-8 text"
             raise TrvFormatError(msg) from err
