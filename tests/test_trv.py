@@ -73,11 +73,21 @@ def test_missing_column() -> None:
         parse_trv_csv(load_fixture("trv_base.csv"), ContractKind.TEMPO, 6)
 
 
-def test_unreadable_value() -> None:
+@pytest.mark.parametrize(
+    ("fixed", "price"),
+    [
+        pytest.param("190,81", "n/a", id="text"),
+        # float() reads these, but they aren't prices.
+        pytest.param("190,81", "nan", id="nan"),
+        pytest.param("inf", "0,1952", id="inf"),
+        pytest.param("190,81", "-0,1952", id="negative"),
+    ],
+)
+def test_unreadable_value(fixed: str, price: str) -> None:
     text = (
         "DATE_DEBUT;DATE_FIN;P_SOUSCRITE;PART_FIXE_HT;PART_FIXE_TTC;"
         "PART_VARIABLE_HT;PART_VARIABLE_TTC\r\n"
-        "01/08/2026;;6;143,28;190,81;0,1361;n/a\r\n"
+        f"01/08/2026;;6;143,28;{fixed};0,1361;{price}\r\n"
     )
     with pytest.raises(TrvFormatError, match="01/08/2026"):
         parse_trv_csv(text, ContractKind.BASE, 6)
