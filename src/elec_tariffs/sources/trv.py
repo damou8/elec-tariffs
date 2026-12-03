@@ -7,6 +7,7 @@ time are empty.
 """
 
 import csv
+import math
 from collections.abc import Mapping
 from datetime import date, datetime
 from typing import Final
@@ -49,7 +50,12 @@ def _date(value: str) -> date:
 
 
 def _number(value: str) -> float:
-    return float(value.replace(",", "."))
+    """Read a price: a finite number, zero or more."""
+    number = float(value.replace(",", "."))
+    if not math.isfinite(number) or number < 0:
+        msg = f"{value!r} is not a price"
+        raise ValueError(msg)
+    return number
 
 
 def parse_trv_csv(text: str, kind: ContractKind, kva: int) -> list[PricePeriod]:
