@@ -18,6 +18,7 @@ from elec_tariffs.errors import (
     WeatherRateLimitError,
     WeatherServerError,
 )
+from elec_tariffs.sources._http import BodyTooLargeError, read_json
 from elec_tariffs.sources.tempo import USER_AGENT
 
 ARCHIVE_URL: Final = "https://archive-api.open-meteo.com/v1/archive"
@@ -108,7 +109,10 @@ class OpenMeteoClient:
                 if response.status >= _HTTP_SERVER_ERROR:
                     msg = f"Server error (HTTP {response.status})"
                     raise WeatherServerError(msg)
-                payload = await response.json(content_type=None)
+                payload = await read_json(response)
+        except BodyTooLargeError as err:
+            msg = f"Open-Meteo answered {err}"
+            raise WeatherFormatError(msg) from err
         except ValueError as err:
             msg = "Open-Meteo did not answer with JSON"
             raise WeatherFormatError(msg) from err

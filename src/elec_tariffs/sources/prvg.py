@@ -27,6 +27,7 @@ import aiohttp
 
 from elec_tariffs.errors import PrvgFormatError, PrvgServerError
 from elec_tariffs.models import GasPricePeriod, GasProfile
+from elec_tariffs.sources._http import BodyTooLargeError, read_body
 
 PRVG_URL: Final = "https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/OPEN_DATA_GRDF.xlsx"
 
@@ -312,7 +313,10 @@ class PrvgClient:
         try:
             async with self._session.get(self._url, timeout=_TIMEOUT) as response:
                 response.raise_for_status()
-                content = await response.read()
+                content = await read_body(response)
+        except BodyTooLargeError as err:
+            msg = f"The gas reference prices are too large: {err}"
+            raise PrvgFormatError(msg) from err
         except (aiohttp.ClientError, TimeoutError) as err:
             msg = f"Could not download the gas reference prices: {err}"
             raise PrvgServerError(msg) from err
