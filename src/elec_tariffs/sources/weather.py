@@ -7,6 +7,7 @@ last days too; their hours are revised once the reanalysis catches up, about fiv
 days later.
 """
 
+import math
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Final
 
@@ -36,7 +37,8 @@ def parse_hourly_temperatures(payload: Any) -> Temperatures:
     """Read the hourly `temperature_2m` of an answer asked in GMT.
 
     Hours without a value are left out. Anything unexpected raises
-    WeatherFormatError, rather than giving wrong temperatures.
+    WeatherFormatError, rather than giving wrong temperatures: a time that
+    isn't a whole hour in GMT, or a temperature that isn't a finite number.
     """
     if not isinstance(payload, dict) or payload.get("utc_offset_seconds") != 0:
         msg = "The answer is not in GMT"
@@ -61,16 +63,27 @@ def parse_hourly_temperatures(payload: Any) -> Temperatures:
     temperatures: Temperatures = {}
     for moment, value in zip(times, values, strict=True):
         try:
-            start = datetime.fromisoformat(moment).replace(tzinfo=UTC)
+            start = datetime.fromisoformat(moment)
         except (TypeError, ValueError) as err:
             msg = f"Unexpected time {moment!r}"
             raise WeatherFormatError(msg) from err
+        # A whole hour, in GMT: an offset or minutes would be another hour.
+        if start.tzinfo is not None or start != start.replace(
+            minute=0, second=0, microsecond=0
+        ):
+            msg = f"Unexpected time {moment!r}"
+            raise WeatherFormatError(msg)
         if value is None:
             continue
-        if isinstance(value, bool) or not isinstance(value, int | float):
+        # JSON from Python's parser can hold NaN and Infinity.
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int | float)
+            or not math.isfinite(value)
+        ):
             msg = f"Unexpected temperature {value!r}"
             raise WeatherFormatError(msg)
-        temperatures[start] = float(value)
+        temperatures[start.replace(tzinfo=UTC)] = float(value)
     return temperatures
 
 

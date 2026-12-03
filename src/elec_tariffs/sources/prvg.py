@@ -15,6 +15,7 @@ Only the prices with taxes are read.
 """
 
 import io
+import math
 import re
 import zipfile
 from collections.abc import Mapping
@@ -149,11 +150,16 @@ class _Workbook:
 
 
 def _number(value: str | None, where: str) -> float:
+    """Read a price: a finite number, zero or more."""
     try:
-        return float(value or "")
+        number = float(value or "")
     except ValueError as err:
         msg = f"{where} is not a number: {value!r}"
         raise PrvgFormatError(msg) from err
+    if not math.isfinite(number) or number < 0:
+        msg = f"{where} is not a price: {value!r}"
+        raise PrvgFormatError(msg)
+    return number
 
 
 def _excel_date(value: str) -> date | None:
