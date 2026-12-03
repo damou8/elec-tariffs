@@ -92,7 +92,7 @@ async def test_public_tempo_too_large(
 ) -> None:
     server.text("GET", "/tempoLight", TOO_MUCH)
     client = RtePublicTempoClient(session, base_url=server.url)
-    with pytest.raises(TempoFormatError, match="answered too much"):
+    with pytest.raises(TempoFormatError, match="answered more than"):
         await client.async_today_tomorrow()
 
 
@@ -101,7 +101,7 @@ async def test_rte_token_too_large(
 ) -> None:
     server.text("POST", TOKEN_PATH, TOO_MUCH)
     client = RteOfficialTempoClient(session, "id", "secret", base_url=server.url)
-    with pytest.raises(TempoFormatError, match="answered too much"):
+    with pytest.raises(TempoFormatError, match="answered more than"):
         await client.async_calendar(date(2026, 1, 5), date(2026, 1, 6))
 
 
@@ -111,7 +111,7 @@ async def test_rte_calendar_too_large(
     server.json("POST", TOKEN_PATH, {"access_token": "t", "expires_in": 7200})
     server.text("GET", CALENDAR_PATH, TOO_MUCH)
     client = RteOfficialTempoClient(session, "id", "secret", base_url=server.url)
-    with pytest.raises(TempoFormatError, match="answered too much"):
+    with pytest.raises(TempoFormatError, match="answered more than"):
         await client.async_calendar(date(2026, 1, 5), date(2026, 1, 6))
 
 
@@ -120,7 +120,7 @@ async def test_weather_too_large(
 ) -> None:
     server.text("GET", "/v1/archive", TOO_MUCH)
     client = OpenMeteoClient(session, url=f"{server.url}/v1/archive")
-    with pytest.raises(WeatherFormatError, match="answered too much"):
+    with pytest.raises(WeatherFormatError, match="answered more than"):
         await client.async_hourly_temperatures(
             48.9, 2.4, date(2026, 1, 4), date(2026, 1, 4)
         )

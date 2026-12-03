@@ -184,7 +184,7 @@ class RtePublicTempoClient:
             msg = f"The public Tempo source refused the request: {err}"
             raise TempoFormatError(msg) from err
         except BodyTooLargeError as err:
-            msg = f"The public Tempo source answered too much: {err}"
+            msg = f"The public Tempo source answered {err}"
             raise TempoFormatError(msg) from err
         except ValueError as err:
             msg = "The public Tempo source did not answer with JSON"
@@ -263,7 +263,7 @@ class RteOfficialTempoClient:
                 _raise_for_status(response.status)
                 payload = await read_json(response)
         except BodyTooLargeError as err:
-            msg = f"The RTE token endpoint answered too much: {err}"
+            msg = f"The RTE token endpoint answered {err}"
             raise TempoFormatError(msg) from err
         except ValueError as err:
             msg = "The RTE token endpoint did not answer with JSON"
@@ -307,7 +307,7 @@ class RteOfficialTempoClient:
                     return response.status, None
                 return response.status, await read_json(response)
         except BodyTooLargeError as err:
-            msg = f"The RTE calendar answered too much: {err}"
+            msg = f"The RTE calendar answered {err}"
             raise TempoFormatError(msg) from err
         except ValueError as err:
             msg = "The RTE calendar did not answer with JSON"

@@ -19,7 +19,7 @@ class BodyTooLargeError(ValueError):
 async def read_body(response: aiohttp.ClientResponse) -> bytes:
     """Return the body of an answer; raise BodyTooLargeError beyond `MAX_BODY`."""
     limit = MAX_BODY
-    too_large = f"The answer is larger than {limit // (1024 * 1024)} MB"
+    too_large = f"more than {limit} bytes"
     if response.content_length is not None and response.content_length > limit:
         raise BodyTooLargeError(too_large)
     body = bytearray()

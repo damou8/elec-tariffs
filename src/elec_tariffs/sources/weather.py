@@ -98,7 +98,7 @@ class OpenMeteoClient:
                     raise WeatherServerError(msg)
                 payload = await read_json(response)
         except BodyTooLargeError as err:
-            msg = f"Open-Meteo answered too much: {err}"
+            msg = f"Open-Meteo answered {err}"
             raise WeatherFormatError(msg) from err
         except ValueError as err:
             msg = "Open-Meteo did not answer with JSON"
