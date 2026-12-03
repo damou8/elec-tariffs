@@ -7,6 +7,7 @@ last days too; their hours are revised once the reanalysis catches up, about fiv
 days later.
 """
 
+import math
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Final
 
@@ -17,6 +18,7 @@ from elec_tariffs.errors import (
     WeatherRateLimitError,
     WeatherServerError,
 )
+from elec_tariffs.sources._http import BodyTooLargeError, read_json
 from elec_tariffs.sources.tempo import USER_AGENT
 
 ARCHIVE_URL: Final = "https://archive-api.open-meteo.com/v1/archive"
@@ -35,7 +37,8 @@ def parse_hourly_temperatures(payload: Any) -> Temperatures:
     """Read the hourly `temperature_2m` of an answer asked in GMT.
 
     Hours without a value are left out. Anything unexpected raises
-    WeatherFormatError, rather than giving wrong temperatures.
+    WeatherFormatError, rather than giving wrong temperatures: a time that
+    isn't a whole hour in GMT, or a temperature that isn't a finite number.
     """
     if not isinstance(payload, dict) or payload.get("utc_offset_seconds") != 0:
         msg = "The answer is not in GMT"
@@ -60,16 +63,27 @@ def parse_hourly_temperatures(payload: Any) -> Temperatures:
     temperatures: Temperatures = {}
     for moment, value in zip(times, values, strict=True):
         try:
-            start = datetime.fromisoformat(moment).replace(tzinfo=UTC)
+            start = datetime.fromisoformat(moment)
         except (TypeError, ValueError) as err:
             msg = f"Unexpected time {moment!r}"
             raise WeatherFormatError(msg) from err
+        # A whole hour, in GMT: an offset or minutes would be another hour.
+        if start.tzinfo is not None or start != start.replace(
+            minute=0, second=0, microsecond=0
+        ):
+            msg = f"Unexpected time {moment!r}"
+            raise WeatherFormatError(msg)
         if value is None:
             continue
-        if isinstance(value, bool) or not isinstance(value, int | float):
+        # JSON from Python's parser can hold NaN and Infinity.
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int | float)
+            or not math.isfinite(value)
+        ):
             msg = f"Unexpected temperature {value!r}"
             raise WeatherFormatError(msg)
-        temperatures[start] = float(value)
+        temperatures[start.replace(tzinfo=UTC)] = float(value)
     return temperatures
 
 
@@ -95,7 +109,10 @@ class OpenMeteoClient:
                 if response.status >= _HTTP_SERVER_ERROR:
                     msg = f"Server error (HTTP {response.status})"
                     raise WeatherServerError(msg)
-                payload = await response.json(content_type=None)
+                payload = await read_json(response)
+        except BodyTooLargeError as err:
+            msg = f"Open-Meteo answered {err}"
+            raise WeatherFormatError(msg) from err
         except ValueError as err:
             msg = "Open-Meteo did not answer with JSON"
             raise WeatherFormatError(msg) from err

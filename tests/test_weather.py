@@ -1,6 +1,7 @@
 """Tests of the Open-Meteo outdoor temperature client."""
 
 import json
+import math
 from datetime import UTC, date, datetime
 from typing import Any
 
@@ -63,6 +64,10 @@ def test_hours_without_a_value_are_left_out() -> None:
         answer([None], [1.5]),
         answer(["2026-01-04T00:00"], ["1.5"]),
         answer(["2026-01-04T00:00"], [True]),
+        answer(["2026-01-04T00:00"], [math.nan]),
+        answer(["2026-01-04T00:00"], [math.inf]),
+        answer(["2026-01-04T00:30"], [1.5]),
+        answer(["2026-01-04T00:00+02:00"], [1.5]),
     ],
 )
 def test_unexpected_answers_are_refused(payload: Any) -> None:
@@ -151,6 +156,18 @@ async def test_a_refused_request(
     )
     client = OpenMeteoClient(session, url=f"{server.url}{PATH}")
     with pytest.raises(WeatherFormatError, match="End-date must be larger"):
+        await client.async_hourly_temperatures(
+            48.9, 2.4, date(2026, 1, 4), date(2026, 1, 4)
+        )
+
+
+async def test_nan_in_the_json(
+    session: aiohttp.ClientSession, server: FakeServer
+) -> None:
+    body = json.dumps(answer(["2026-01-04T00:00"], [1.5])).replace("1.5", "NaN")
+    server.text("GET", PATH, body)
+    client = OpenMeteoClient(session, url=f"{server.url}{PATH}")
+    with pytest.raises(WeatherFormatError, match="nan"):
         await client.async_hourly_temperatures(
             48.9, 2.4, date(2026, 1, 4), date(2026, 1, 4)
         )
