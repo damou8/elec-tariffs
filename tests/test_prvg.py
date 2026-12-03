@@ -261,6 +261,39 @@ def test_month_to_come_already_in_the_history() -> None:
         ),
         pytest.param(
             {
+                "Historique grilles": [
+                    *month(45292, (1.0, 0.1), (1.0, 0.1))[:3],
+                    {"A": "Part variable moyenne (€/kWh)", "E": "nan"},
+                ],
+                "Grille tarifaire TTC": coming(),
+            },
+            "not a price",
+            id="nan-price",
+        ),
+        pytest.param(
+            {
+                "Historique grilles": [
+                    *month(45292, (1.0, 0.1), (1.0, 0.1))[:3],
+                    {"A": "Part variable moyenne (€/kWh)", "E": "inf"},
+                ],
+                "Grille tarifaire TTC": coming(),
+            },
+            "not a price",
+            id="infinite-price",
+        ),
+        pytest.param(
+            {
+                "Historique grilles": [
+                    *month(45292, (1.0, 0.1), (1.0, 0.1))[:3],
+                    {"A": "Part variable moyenne (€/kWh)", "E": -0.1},
+                ],
+                "Grille tarifaire TTC": coming(),
+            },
+            "not a price",
+            id="negative-price",
+        ),
+        pytest.param(
+            {
                 "Historique grilles": HISTORY,
                 "Grille tarifaire TTC": coming("Grilles TTC"),
             },

@@ -149,3 +149,13 @@ async def test_client_unreachable(
 
 def test_default_urls_are_data_gouv() -> None:
     assert all(url.startswith("https://www.data.gouv.fr/") for url in TRV_URLS.values())
+
+
+def test_zero_is_a_price() -> None:
+    text = (
+        "DATE_DEBUT;DATE_FIN;P_SOUSCRITE;PART_FIXE_HT;PART_FIXE_TTC;"
+        "PART_VARIABLE_HT;PART_VARIABLE_TTC\r\n"
+        "01/08/2026;;6;0;0;0;0\r\n"
+    )
+    [period] = parse_trv_csv(text, ContractKind.BASE, 6)
+    assert period.fixed_per_year == 0
