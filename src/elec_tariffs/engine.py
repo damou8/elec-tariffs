@@ -46,8 +46,11 @@ def is_off_peak(value: time, ranges: Sequence[TimeRange]) -> bool:
     return any(time_range.contains(value) for time_range in ranges)
 
 
-def _tranche(local: datetime, rules: ContractRules, calendar: DayCalendar) -> Tranche:
-    """Return the tranche of the half hour starting at `local`."""
+def tranche_at(local: datetime, rules: ContractRules, calendar: DayCalendar) -> Tranche:
+    """Return the tranche in force at `local` (local, aware).
+
+    Raise MissingColorError when a Tempo contract needs a color that is not known.
+    """
     if rules.kind is ContractKind.BASE:
         return Tranche.BASE
     if rules.kind is ContractKind.HPHC:
@@ -74,7 +77,7 @@ def split_hour(
         raise ValueError(msg)
     split: dict[Tranche, float] = {}
     for half in (start, start.replace(minute=30)):
-        tranche = _tranche(half, rules, calendar)
+        tranche = tranche_at(half, rules, calendar)
         split[tranche] = split.get(tranche, 0.0) + kwh / 2
     return split
 
