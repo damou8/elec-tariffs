@@ -16,6 +16,7 @@ from .engine import (
     price_at,
     split_hour,
     tempo_day,
+    tranche_at,
 )
 from .errors import (
     ElecTariffsError,
@@ -121,4 +122,5 @@ __all__ = [
     "season_of",
     "split_hour",
     "tempo_day",
+    "tranche_at",
 ]

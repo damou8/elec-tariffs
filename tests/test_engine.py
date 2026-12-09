@@ -22,6 +22,7 @@ from elec_tariffs import (
     price_at,
     split_hour,
     tempo_day,
+    tranche_at,
 )
 
 from .conftest import load_fixture
@@ -40,6 +41,27 @@ def test_tempo_day_starts_at_six() -> None:
     assert tempo_day(at(2026, 1, 5, 5)) == date(2026, 1, 4)
     assert tempo_day(at(2026, 1, 5, 6)) == date(2026, 1, 5)
     assert tempo_day(at(2026, 1, 5, 23)) == date(2026, 1, 5)
+
+
+def test_tranche_at_a_moment() -> None:
+    hphc = ContractRules(kind=ContractKind.HPHC, off_peak=NIGHT, weekend_off_peak=True)
+    calendar = {date(2026, 1, 5): TempoColor.WHITE}
+    assert tranche_at(at(2026, 1, 5, 12), BASE, {}) is Tranche.BASE
+    assert tranche_at(at(2026, 1, 5, 12), hphc, {}) is Tranche.HP
+    assert tranche_at(at(2026, 1, 5, 23), hphc, {}) is Tranche.HC
+    # Saturday 10 January 2026: off-peak all day.
+    assert tranche_at(at(2026, 1, 10, 12), hphc, {}) is Tranche.HC
+    assert tranche_at(at(2026, 1, 5, 21), TEMPO, calendar) is Tranche.WHITE_HP
+    assert tranche_at(at(2026, 1, 5, 22), TEMPO, calendar) is Tranche.WHITE_HC
+    # The half hour counts, not only the hour.
+    assert tranche_at(at(2026, 1, 5, 21).replace(minute=30), TEMPO, calendar) is (
+        Tranche.WHITE_HP
+    )
+
+
+def test_tranche_at_needs_the_tempo_color() -> None:
+    with pytest.raises(MissingColorError):
+        tranche_at(at(2026, 1, 6, 12), TEMPO, {date(2026, 1, 5): TempoColor.WHITE})
 
 
 def test_tempo_night_takes_the_color_of_the_evening() -> None:
